@@ -1,0 +1,213 @@
+[
+  {
+    "label": "ANON",
+    "repo": "ANON"
+  },
+  {
+    "label": "ARBUZ",
+    "repo": "ARBUZ"
+  },
+  {
+    "label": "ARNI",
+    "repo": "ARNI"
+  },
+  {
+    "label": "BOLT",
+    "repo": "BOLT"
+  },
+  {
+    "label": "Build",
+    "repo": "Build"
+  },
+  {
+    "label": "CATI",
+    "repo": "CATI"
+  },
+  {
+    "label": "DOGS",
+    "repo": "DOGS"
+  },
+  {
+    "label": "DUREV",
+    "repo": "DUREV"
+  },
+  {
+    "label": "DUST",
+    "repo": "DUST"
+  },
+  {
+    "label": "DYOR",
+    "repo": "DYOR"
+  },
+  {
+    "label": "EVAA",
+    "repo": "EVAA",
+    "config_path": "site/project.json",
+    "logo_path": "site/web/project-logo.webp"
+  },
+  {
+    "label": "FISH",
+    "repo": "FISH"
+  },
+  {
+    "label": "GEM",
+    "repo": "GEM"
+  },
+  {
+    "label": "GEMSTON",
+    "repo": "GEMSTON"
+  },
+  {
+    "label": "GRM",
+    "repo": "GRM"
+  },
+  {
+    "label": "GROYP",
+    "repo": "GROYP"
+  },
+  {
+    "label": "HMSTR (Hamster)",
+    "repo": "Hamster"
+  },
+  {
+    "label": "HYDRA",
+    "repo": "HYDRA"
+  },
+  {
+    "label": "JETTON",
+    "repo": "JETTON"
+  },
+  {
+    "label": "JOYSTICK",
+    "repo": "Joystick"
+  },
+  {
+    "label": "JURY",
+    "repo": "JURY"
+  },
+  {
+    "label": "JVT",
+    "repo": "JVT"
+  },
+  {
+    "label": "KINGY",
+    "repo": "KINGY"
+  },
+  {
+    "label": "KITO",
+    "repo": "KITO",
+    "master": "EQCSLLVQ8qdhEqZUKaiKU7F6sVfnNPmQ4FsCpCo8olo795LP"
+  },
+  {
+    "label": "Lambo",
+    "repo": "Lambo"
+  },
+  {
+    "label": "LOOT",
+    "repo": "LOOT"
+  },
+  {
+    "label": "Ludoman",
+    "repo": "Ludoman",
+    "config": {
+      "master": "EQDbKihXMZuNfl7m7VcNrHIyYYYgCFPhccIqNN_ocNn-PBCb",
+      "primary_pool": "EQDUK1q0zadi3cWKYZrqtIIavMazqgYKIFYRDBBhlIPTxQAV",
+      "symbol": "LUDOMAN",
+      "name": "Ludoman"
+    }
+  },
+  {
+    "label": "Major",
+    "repo": "Major"
+  },
+  {
+    "label": "MEM (NOT-MEME)",
+    "repo": "NOT-MEME"
+  },
+  {
+    "label": "MTONGA",
+    "repo": "MTONGA"
+  },
+  {
+    "label": "NAPIWAS",
+    "repo": "NAPIWAS"
+  },
+  {
+    "label": "NOT (Notcoin)",
+    "repo": "Notcoin"
+  },
+  {
+    "label": "PHX (PHOENIX)",
+    "repo": "PHOENIX"
+  },
+  {
+    "label": "PX",
+    "repo": "PX"
+  },
+  {
+    "label": "RAFF",
+    "repo": "RAFF"
+  },
+  {
+    "label": "RIFT",
+    "repo": "RIFT"
+  },
+  {
+    "label": "STON",
+    "repo": "STON"
+  },
+  {
+    "label": "STORM",
+    "repo": "STORM"
+  },
+  {
+    "label": "TAC",
+    "repo": "Freebielife-TAC-Observatory"
+  },
+  {
+    "label": "TONNEL",
+    "repo": "TONNEL"
+  },
+  {
+    "label": "uTON",
+    "repo": "UTON"
+  },
+  {
+    "label": "UTYA",
+    "repo": "UTYA",
+    "config_path": "observatory/project.json",
+    "logo_path": "observatory/web/project-logo.webp"
+  },
+  {
+    "label": "VNUK",
+    "repo": "VNUK"
+  },
+  {
+    "label": "WEB3",
+    "repo": "WEB3"
+  },
+  {
+    "label": "WOOF",
+    "repo": "WOOF"
+  },
+  {
+    "label": "XROCK",
+    "repo": "XROCK"
+  },
+  {
+    "label": "YODA",
+    "repo": "YODA"
+  },
+  {
+    "label": "REDO",
+    "repo": "REDO"
+  },
+  {
+    "label": "TONY",
+    "repo": "TONY"
+  },
+  {
+    "label": "CHERRY",
+    "repo": "CHERRY"
+  }
+]
