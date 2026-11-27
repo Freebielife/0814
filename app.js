@@ -23,8 +23,10 @@ summary();
 // One compact aggregate request, not fifty separate snapshot requests from each visitor.
 async function refresh(){
   if(!catalogUrl)return;
+  const controller=typeof AbortController==='function'?new AbortController():null;
+  const timer=controller?setTimeout(()=>controller.abort(),15000):null;
   try{
-    const response=await fetch(catalogUrl,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+    const response=await fetch(catalogUrl,{cache:'no-store',...(controller?{signal:controller.signal}:{})});
     if(!response.ok)throw Error('unavailable');
     const next=await response.json(), known=new Map(tokens.map(t=>[t.repo,t]));
     if(!Number.isFinite(next.generatedAt)||next.generatedAt<catalogue.generatedAt||!Array.isArray(next.tokens)||next.tokens.length!==known.size)throw Error('invalid or older');
@@ -33,5 +35,6 @@ async function refresh(){
     if(!valid||new Set(next.tokens.map(t=>t.repo)).size!==known.size)throw Error('invalid catalogue');
     tokens=next.tokens; catalogue={...next,catalogUrl};summary();$('refreshState').textContent='Данные обновлены';
   }catch(error){$('refreshState').textContent='Показан последний доступный снимок'}
+  finally{if(timer!==null)clearTimeout(timer)}
 }
 if(catalogUrl){refresh();setInterval(()=>{if(!document.hidden)refresh()},300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})}
