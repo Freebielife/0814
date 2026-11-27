@@ -1,6 +1,16 @@
 name: Refresh catalogue
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '*.py'
+      - 'registry.json'
+      - 'domains.json'
+      - 'settings.json'
+      - 'app.js'
+      - 'prototype.html'
+      - '.github/workflows/refresh.yml'
   schedule:
     - cron: '17,47 * * * *'
 permissions:
