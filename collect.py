@@ -73,7 +73,7 @@ def collect(entry):
     config={**entry.get('config',{}),**config}
     base.update(symbol=config.get('symbol',entry['label'].split(' (')[0].upper()),name=config.get('name',entry['label']),master=config.get('master') or entry.get('master'))
     try:
-        snapshot=read(repo,'data/snapshot.json')
+        snapshot=read(repo,entry.get('snapshot_path','site/data/snapshot.json' if entry.get('config_path','').startswith('site/') else 'data/snapshot.json'))
         if snapshot.get('schema')!=1 or (config.get('master') and snapshot.get('token') and snapshot['token']!=config['master']):
             raise ValueError('snapshot identity mismatch')
         config.setdefault('primary_pool',snapshot.get('methodology',{}).get('primary_pool'))
@@ -124,7 +124,7 @@ if __name__=='__main__':
     for idx, row in enumerate(entries):
         old=previous.get(row['repo'])
         if old and (row.get('missing') or (old.get('asOf') or 0)>(row.get('asOf') or 0)):
-            entries[idx]={**old,'domain':row['domain'],'cached':True}
+            entries[idx]={**old,'domain':row['domain'],'cached':True,'sourceMissing':bool(row.get('missing')),'sourceSnapshotAt':row.get('snapshotAt'),'sourceAsOf':row.get('asOf')}
         elif old and not row.get('logo') and old.get('logo'):
             row['logo']=old['logo']
     data={'generatedAt':int(time.time()),'tokens':fill_valuation(entries)}
