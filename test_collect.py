@@ -2,6 +2,16 @@ import unittest
 from collect import market, fill_valuation, retain_market
 
 class CatalogTests(unittest.TestCase):
+    def test_failed_refresh_keeps_historical_verified_delta(self):
+        end=200000
+        data={'errors':['trades'],'trades':{'asOf':end,'since':1,'rows':[
+            {'time':end-90000,'kind':'buy','ton':'1','tokenAmount':'10'},
+            {'time':end-100,'kind':'sell','ton':'2','tokenAmount':'10'}]}}
+        result=market(data,{})
+        self.assertAlmostEqual(result['change'],100)
+        self.assertEqual(result['changeAt'],end)
+        self.assertTrue(result['changeCached'])
+
     def test_inactive_market_is_not_missing(self):
         end=200000
         result=market({'trades':{'asOf':end,'since':1,'rows':[

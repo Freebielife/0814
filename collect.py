@@ -47,7 +47,8 @@ def market(snapshot, config):
     last_time, last_price, *_ = rows[-1]
     start=end-DAY
     base=next((r for r in reversed(rows) if r[0]<=start),None)
-    complete=base is not None and section.get('since',end)<=start and 'trades' not in snapshot.get('errors',[])
+    complete=base is not None and section.get('since',end)<=start
+    stale='trades' in snapshot.get('errors',[])
     no_trades=complete and last_time<=start
     change=(last_price/base[1]-1)*100 if complete else None
     # Last observed price, sampled hourly; no synthetic market movements.
@@ -64,7 +65,7 @@ def market(snapshot, config):
     return {'price':last_price,'valuation':last_price*supply*rate if supply and rate else None,'supply':supply,
             'change':change,'series':series,'asOf':end,'lastTrade':last_time,'rate':rate,
             'primaryPool':primary,'partial':not complete,'noTrades24h':no_trades,
-            'changeAt':end if complete else None,'changeCached':False}
+            'changeAt':end if complete else None,'changeCached':bool(stale and complete)}
 
 def collect(entry):
     repo=entry['repo']; base={'repo':repo,'symbol':entry['label'],'name':entry['label'],'domain':DOMAINS.get(repo)}
