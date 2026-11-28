@@ -1,7 +1,28 @@
 import unittest
-from collect import market, fill_valuation
+from collect import market, fill_valuation, retain_market
 
 class CatalogTests(unittest.TestCase):
+    def test_inactive_market_is_not_missing(self):
+        end=200000
+        result=market({'trades':{'asOf':end,'since':1,'rows':[
+            {'time':end-90000,'kind':'buy','ton':'1','tokenAmount':'10'}]}}, {})
+        self.assertEqual(result['change'],0)
+        self.assertTrue(result['noTrades24h'])
+        self.assertEqual(result['series'],[.1]*25)
+
+    def test_incomplete_window_keeps_last_verified_change(self):
+        old={'repo':'X','master':'X','domain':'https://x.ton','asOf':100,'price':2,'supply':10,'change':3}
+        row={'repo':'X','master':'X','domain':'https://x.ton','asOf':200,'price':4,'change':None,'partial':True}
+        result=retain_market(row,old)
+        self.assertEqual(result['price'],4)
+        self.assertEqual(result['supply'],10)
+        self.assertEqual(result['change'],3)
+        self.assertEqual(result['changeAt'],100)
+        self.assertTrue(result['changeCached'])
+        failed=retain_market({'repo':'X','master':'X','domain':'https://x.ton','missing':True},old)
+        self.assertEqual(failed['asOf'],100)
+        self.assertTrue(failed['sourceMissing'])
+
     def test_day_change_and_primary_pool(self):
         end=200000; start=end-86400
         data={'trades':{'asOf':end,'since':start-1,'rows':[

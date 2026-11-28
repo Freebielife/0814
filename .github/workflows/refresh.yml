@@ -11,6 +11,7 @@ on:
       - 'app.js'
       - 'prototype.html'
       - 'catalogue-template.html'
+      - 'test_catalogue.cjs'
       - '.github/workflows/refresh.yml'
   schedule:
     - cron: '7,17,27,37,47,57 * * * *'
@@ -32,6 +33,17 @@ jobs:
       - run: python -m unittest test_collect.py
       - run: python collect.py
       - run: python build.py
+      - name: Verify catalogue layout and market states
+        if: github.event_name == 'push'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa" --no-save playwright
+          export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
+          if command -v google-chrome >/dev/null; then
+            export CHROME_BIN="$(command -v google-chrome)"
+          else
+            "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install chromium --with-deps
+          fi
+          node test_catalogue.cjs
       - run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

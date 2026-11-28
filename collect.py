@@ -48,6 +48,7 @@ def market(snapshot, config):
     start=end-DAY
     base=next((r for r in reversed(rows) if r[0]<=start),None)
     complete=base is not None and section.get('since',end)<=start and 'trades' not in snapshot.get('errors',[])
+    no_trades=complete and last_time<=start
     change=(last_price/base[1]-1)*100 if complete else None
     # Last observed price, sampled hourly; no synthetic market movements.
     series=[]
@@ -62,7 +63,8 @@ def market(snapshot, config):
     rate=positive(max(rates,key=lambda r:r[0])[1]) if rates else None
     return {'price':last_price,'valuation':last_price*supply*rate if supply and rate else None,'supply':supply,
             'change':change,'series':series,'asOf':end,'lastTrade':last_time,'rate':rate,
-            'primaryPool':primary,'partial':not complete}
+            'primaryPool':primary,'partial':not complete,'noTrades24h':no_trades,
+            'changeAt':end if complete else None,'changeCached':False}
 
 def collect(entry):
     repo=entry['repo']; base={'repo':repo,'symbol':entry['label'],'name':entry['label'],'domain':DOMAINS.get(repo)}
@@ -73,11 +75,14 @@ def collect(entry):
     config={**entry.get('config',{}),**config}
     base.update(symbol=config.get('symbol',entry['label'].split(' (')[0].upper()),name=config.get('name',entry['label']),master=config.get('master') or entry.get('master'))
     try:
-        snapshot=read(repo,entry.get('snapshot_path','site/data/snapshot.json' if entry.get('config_path','').startswith('site/') else 'data/snapshot.json'))
+        config_path=Path(entry.get('config_path','project.json'))
+        snapshot=read(repo,entry.get('snapshot_path',str(config_path.parent/'data/snapshot.json')))
         if snapshot.get('schema')!=1 or (config.get('master') and snapshot.get('token') and snapshot['token']!=config['master']):
             raise ValueError('snapshot identity mismatch')
         config.setdefault('primary_pool',snapshot.get('methodology',{}).get('primary_pool'))
         base.update(market(snapshot,config))
+        if 'trades' in snapshot.get('errors',[]):
+            base['sourceMissing']=True
         if not base.get('master'):
             base['master']=snapshot.get('token')
         base['snapshotAt']=snapshot.get('updated')
@@ -116,6 +121,22 @@ def fill_valuation(entries):
             row['valuationRateSource']=src['repo']
     return entries
 
+def retain_market(row, old):
+    """Keep verified values on incomplete responses, without claiming fresh changes."""
+    if not old or (old.get('master') and row.get('master') and old['master']!=row['master']):
+        return row
+    if row.get('missing') or not row.get('price') or (old.get('asOf') or 0)>(row.get('asOf') or 0):
+        return {**old,'domain':row['domain'],'cached':True,'sourceMissing':True,
+                'sourceSnapshotAt':row.get('snapshotAt'),'sourceAsOf':row.get('asOf')}
+    for key in ('supply','valuation','rate','logo'):
+        if row.get(key) is None and old.get(key) is not None:
+            row[key]=old[key]
+    if row.get('change') is None and old.get('change') is not None:
+        row.update(change=old['change'],changeAt=old.get('changeAt') or old.get('asOf'),changeCached=True)
+        if not any(v is not None for v in row.get('series',[])):
+            row['series']=old.get('series',[])
+    return row
+
 if __name__=='__main__':
     old_path=ROOT/'catalog.json'
     previous={r['repo']:r for r in json.loads(old_path.read_text()).get('tokens',[])} if old_path.exists() else {}
@@ -123,10 +144,7 @@ if __name__=='__main__':
         entries=list(pool.map(collect,REGISTRY))
     for idx, row in enumerate(entries):
         old=previous.get(row['repo'])
-        if old and (row.get('missing') or (old.get('asOf') or 0)>(row.get('asOf') or 0)):
-            entries[idx]={**old,'domain':row['domain'],'cached':True,'sourceMissing':bool(row.get('missing')),'sourceSnapshotAt':row.get('snapshotAt'),'sourceAsOf':row.get('asOf')}
-        elif old and not row.get('logo') and old.get('logo'):
-            row['logo']=old['logo']
+        entries[idx]=retain_market(row,old)
     data={'generatedAt':int(time.time()),'tokens':fill_valuation(entries)}
     temp=ROOT/'catalog.tmp'
     temp.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'),allow_nan=False))
