@@ -30,7 +30,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install Pillow
-      - run: python -m unittest test_collect.py
+      - run: python -m unittest test_collect.py test_ranking.py
       - run: python collect.py
       - run: python build.py
       - name: Verify catalogue layout and market states
