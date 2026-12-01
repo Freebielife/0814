@@ -1,7 +1,17 @@
 import unittest
-from collect import market, fill_valuation, retain_market
+from collect import market, fill_valuation, retain_market, apply_archive
 
 class CatalogTests(unittest.TestCase):
+    def test_archived_market_never_restores_stale_metrics(self):
+        entry={'archive':{'reason':'restaking_discontinued','since':'2026-03-20'}}
+        row=apply_archive({'repo':'UTON','price':2,'supply':10,'valuation':20,'change':300,'missing':True},entry)
+        old={'repo':'UTON','price':2,'supply':10,'valuation':20,'change':300,'logo':'cached'}
+        result=retain_market(row,old)
+        fill_valuation([result,{'rate':1,'asOf':1}])
+        self.assertTrue(result['archived'])
+        self.assertEqual(result['logo'],'cached')
+        for key in ('price','supply','valuation','change','changeAt'):
+            self.assertIsNone(result[key])
     def test_failed_refresh_keeps_historical_verified_delta(self):
         end=200000
         data={'errors':['trades'],'trades':{'asOf':end,'since':1,'rows':[

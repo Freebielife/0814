@@ -32,6 +32,15 @@ def price(row):
     ton = positive(row.get('ton'))
     return ton / amount if ton and amount else None
 
+def apply_archive(row, entry):
+    """Archive policy is catalog-owned and survives missing or stale sources."""
+    archive = entry.get('archive')
+    if not archive:
+        return row
+    row.update(archived=True, archive=archive, price=None, valuation=None, supply=None,
+               change=None, changeAt=None, changeCached=False, series=[])
+    return row
+
 def market(snapshot, config):
     section = snapshot.get('trades') or {}
     end = positive(section.get('asOf'))
@@ -91,7 +100,7 @@ def collect(entry):
         base['missing']=True
         print(repo, type(error).__name__, flush=True)
     logo(base,entry.get('logo_path') or config.get('logo_file') or 'web/project-logo.webp')
-    return base
+    return apply_archive(base, entry)
 
 def logo(base,file='web/project-logo.webp'):
     repo=base['repo']
@@ -113,6 +122,8 @@ def fill_valuation(entries):
     # does not collect its own rates. Keep the source explicit in the output.
     rate_rows=[r for r in entries if positive(r.get('rate')) and r.get('asOf')]
     for row in entries:
+        if row.get('archived'):
+            continue
         if row.get('valuation') is not None or not row.get('supply') or not row.get('price') or not row.get('asOf'):
             continue
         candidates=[r for r in rate_rows if abs(r['asOf']-row['asOf'])<=1800]
@@ -124,6 +135,10 @@ def fill_valuation(entries):
 
 def retain_market(row, old):
     """Keep verified values on incomplete responses, without claiming fresh changes."""
+    if row.get('archived'):
+        if old and old.get('logo') and not row.get('logo'):
+            row['logo']=old['logo']
+        return row
     if not old or (old.get('master') and row.get('master') and old['master']!=row['master']):
         return row
     if row.get('missing') or not row.get('price') or (old.get('asOf') or 0)>(row.get('asOf') or 0):
