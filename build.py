@@ -2,7 +2,7 @@
 import json
 import re
 from pathlib import Path
-from collect import apply_archive
+from collect import apply_archive, apply_market_policy
 
 ROOT = Path(__file__).resolve().parent
 template = (ROOT / 'catalogue-template.html').read_text()
@@ -15,6 +15,7 @@ assert all(re.fullmatch(r'https?://[a-z0-9.-]+\.ton(?:\.run)?(?:/[^\s]*)?', url,
 for row in data['tokens']:
     row['domain'] = domains.get(row['repo'])
     apply_archive(row, registry.get(row['repo'], {}))
+    apply_market_policy(row, registry.get(row['repo'], {}))
 marker = '<script type="application/json" id="catalog-data">__CATALOG_PAYLOAD__</script>'
 assert template.count(marker) == 1, 'expected one catalogue payload marker'
 payload = json.dumps(data, ensure_ascii=False, separators=(',', ':'), allow_nan=False).replace('<', '\\u003c')

@@ -51,7 +51,8 @@
   },
   {
     "label": "GEM",
-    "repo": "GEM"
+    "repo": "GEM",
+    "market_policy": "circulating_supply_unverified"
   },
   {
     "label": "GEMSTON",

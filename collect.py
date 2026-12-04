@@ -26,10 +26,16 @@ def positive(value):
     except (TypeError, ValueError, OverflowError):
         return None
 
-def price(row):
+def price(row, rates=(), at=None):
     # The template retains the legacy `ludoman` field even for other tokens.
     amount = next((positive(row.get(k)) for k in ('ludoman','kito','amount','tokenAmount') if positive(row.get(k))), None)
-    ton = positive(row.get('ton'))
+    if row.get('quote') == 'USDT':
+        time_at = row.get('time') if at is None else at
+        rates = [r for r in rates if len(r)==2 and r[0]<=time_at and time_at-r[0]<=DAY*2 and positive(r[1])]
+        quote = positive(row.get('quoteAmount'))
+        ton = quote / max(rates, key=lambda r:r[0])[1] if quote and rates else None
+    else:
+        ton = positive(row.get('ton'))
     return ton / amount if ton and amount else None
 
 def apply_archive(row, entry):
@@ -47,24 +53,29 @@ def market(snapshot, config):
     if not end:
         return {}
     primary = config.get('primary_pool') or config.get('methodology',{}).get('primary_pool')
-    rows = [(r['time'], price(r), str(r.get('lt','')), r.get('tx','')) for r in section.get('rows',[])
+    history_rates = (snapshot.get('rates') or {}).get('rows',[])
+    rows = [(r['time'], price(r, history_rates), str(r.get('lt','')), r.get('tx',''), r) for r in section.get('rows',[])
             if r.get('kind') in ('buy','sell') and isinstance(r.get('time'),(int,float)) and r['time']<=end
-            and (not primary or r.get('pool')==primary) and price(r)]
+            and (not primary or r.get('pool')==primary) and price(r, history_rates)]
     if not rows:
         return {}
     rows.sort(key=lambda r:(r[0],len(r[2]),r[2],r[3]))
-    last_time, last_price, *_ = rows[-1]
+    last_time, last_price, *_, last_row = rows[-1]
+    last_price = price(last_row, history_rates, end)
+    if not last_price:
+        return {}
     start=end-DAY
     base=next((r for r in reversed(rows) if r[0]<=start),None)
     complete=base is not None and section.get('since',end)<=start
     stale='trades' in snapshot.get('errors',[])
     no_trades=complete and last_time<=start
-    change=(last_price/base[1]-1)*100 if complete else None
+    baseline=price(base[4],history_rates,start) if complete else None
+    change=(last_price/baseline-1)*100 if baseline else None
     # Last observed price, sampled hourly; no synthetic market movements.
     series=[]
     for hour in range(25):
         t=start+hour*3600
-        v=next((r[1] for r in reversed(rows) if r[0]<=t),None)
+        v=next((price(r[4],history_rates,t) for r in reversed(rows) if r[0]<=t),None)
         series.append(v)
     supply=positive((snapshot.get('holders') or {}).get('totalSupply'))
     if 'holders' in snapshot.get('errors',[]):
@@ -75,6 +86,19 @@ def market(snapshot, config):
             'change':change,'series':series,'asOf':end,'lastTrade':last_time,'rate':rate,
             'primaryPool':primary,'partial':not complete,'noTrades24h':no_trades,
             'changeAt':end if complete else None,'changeCached':bool(stale and complete)}
+
+def apply_market_policy(row, entry):
+    if entry.get('market_policy') == 'circulating_supply_unverified':
+        row['circulatingSupplyStatus'] = 'unverified'
+        if row.get('valuation') is not None:
+            row['fdvUsd'] = row['valuation']
+        if row.get('supply') is not None:
+            row['totalSupply'] = row['supply']
+        # Older catalogue HTML calculates price*supply locally; withholding the
+        # unverified circulation field also keeps that client from ranking GEM.
+        row['supply'] = None
+        row['valuation'] = None
+    return row
 
 def collect(entry):
     repo=entry['repo']; base={'repo':repo,'symbol':entry['label'],'name':entry['label'],'domain':DOMAINS.get(repo)}
@@ -122,7 +146,7 @@ def fill_valuation(entries):
     # does not collect its own rates. Keep the source explicit in the output.
     rate_rows=[r for r in entries if positive(r.get('rate')) and r.get('asOf')]
     for row in entries:
-        if row.get('archived'):
+        if row.get('archived') or row.get('circulatingSupplyStatus') == 'unverified':
             continue
         if row.get('valuation') is not None or not row.get('supply') or not row.get('price') or not row.get('asOf'):
             continue
@@ -160,7 +184,7 @@ if __name__=='__main__':
         entries=list(pool.map(collect,REGISTRY))
     for idx, row in enumerate(entries):
         old=previous.get(row['repo'])
-        entries[idx]=retain_market(row,old)
+        entries[idx]=apply_market_policy(retain_market(row,old),REGISTRY[idx])
     data={'generatedAt':int(time.time()),'tokens':fill_valuation(entries)}
     temp=ROOT/'catalog.tmp'
     temp.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'),allow_nan=False))
